@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQC TLS Lab</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#17212f;--muted:#5d6b7e;--line:#dfe5ee;--accent:#1f5fbf;--accent-ink:#fff;
+--pq:#0f7a43;--pq-bg:#dbf4e6;--cl:#9a3412;--cl-bg:#fdebdc;--err:#a11d1d;--err-bg:#fde6e6;--code:#0e1726;--code-ink:#d7e3f4}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141b;--card:#18202b;--ink:#e6edf5;--muted:#9aa8ba;--line:#2a3544;--accent:#5b9bff;--accent-ink:#071426;
+--pq:#58d68d;--pq-bg:#12321f;--cl:#f6a56b;--cl-bg:#3a2414;--err:#ff8a8a;--err-bg:#3a1717;--code:#0a0f15;--code-ink:#cfdbea}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:18px 24px;border-bottom:1px solid var(--line);background:var(--card);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:20px;margin:0}header .sub{color:var(--muted);font-size:13px}
+.chips{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:12px;padding:3px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.chip.ok{background:var(--pq-bg);color:var(--pq);border-color:transparent}.chip.warn{background:var(--cl-bg);color:var(--cl);border-color:transparent}
+nav{display:flex;gap:4px;padding:10px 24px;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{border:0;background:none;color:var(--muted);padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--accent);color:var(--accent-ink)}
+main{max-width:1180px;margin:0 auto;padding:22px 16px 60px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+h2{font-size:17px;margin:0 0 4px}p.hint{color:var(--muted);margin:0 0 14px;font-size:13.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 18px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+input[type=text],input[type=number],select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--ink)}.check input{margin-top:4px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button.primary,button.sec{border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer;border:1px solid var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink)}button.sec{background:none;color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+.note{font-size:13px;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--muted);margin-top:12px}
+.err{background:var(--err-bg);color:var(--err);border-color:transparent}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}td.num{text-align:right;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:10px;font-weight:600}
+.pq{background:var(--pq-bg);color:var(--pq)}.cl{background:var(--cl-bg);color:var(--cl)}
+pre{background:var(--code);color:var(--code-ink);padding:12px;border-radius:8px;overflow:auto;font:12.5px/1.45 Consolas,monospace;max-height:420px;white-space:pre-wrap;word-break:break-all}
+a{color:var(--accent)}.groups{display:flex;flex-wrap:wrap;gap:6px 16px}
+.trace{max-height:520px;overflow:auto}.trace .row{display:grid;grid-template-columns:70px 120px 1fr;gap:10px;padding:8px 6px;border-bottom:1px solid var(--line);font-size:13px}
+.trace .msg{font-weight:600}.trace .d{color:var(--muted)}.trace .sys{color:var(--muted);font-style:italic;padding:6px}
+.kv{display:grid;grid-template-columns:200px 1fr;gap:4px 12px;font-size:14px}.kv div:nth-child(odd){color:var(--muted)}
+@media (max-width:640px){.kv{grid-template-columns:1fr}.trace .row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>PQC TLS Lab</h1><div class="sub">ML-KEM · ML-DSA · SLH-DSA — generate, serve, test and capture</div></div>
+  <div class="chips" id="chips"></div>
+</header>
+<nav id="tabs">
+  <button data-t="gen" class="on">1 · Generate</button>
+  <button data-t="files">2 · Files</button>
+  <button data-t="srv">3 · Web server</button>
+  <button data-t="cli">4 · Test client</button>
+  <button data-t="cap">5 · Live trace</button>
+</nav>
+<main>
+
+<section id="gen" class="on">
+  <div class="card">
+    <h2>Generate certificate, key and token files</h2>
+    <p class="hint">Fill in the form and pick a post-quantum algorithm. The lab creates a root CA, a server certificate, an optional client certificate for mutual TLS, and a token.</p>
+    <form id="genform">
+      <div class="grid">
+        <div><label>Algorithm family</label><select name="family" id="family"></select></div>
+        <div><label>Parameter set</label><select name="variant" id="variant"></select></div>
+        <div><label>Bundle name (optional)</label><input type="text" name="bundle" placeholder="e.g. demo-mldsa65"></div>
+        <div><label>Common name (server host)</label><input type="text" name="cn" value="localhost"></div>
+        <div><label>Subject alternative names</label><input type="text" name="sans" value="localhost, 127.0.0.1"></div>
+        <div><label>Organization</label><input type="text" name="org" value="PQC Lab"></div>
+        <div><label>Country (2 letters)</label><input type="text" name="country" value="US" maxlength="2"></div>
+        <div><label>Certificate validity (days)</label><input type="number" name="days" value="90" min="1" max="3650"></div>
+      </div>
+      <h2 style="margin-top:18px">Token</h2>
+      <div class="grid">
+        <div><label>Subject (user or service)</label><input type="text" name="token_sub" value="lab-user"></div>
+        <div><label>Scope</label><input type="text" name="token_scope" value="read:secure"></div>
+        <div><label>Lifetime (minutes)</label><input type="number" name="token_ttl" value="60" min="1"></div>
+      </div>
+      <div class="grid" style="margin-top:14px">
+        <label class="check"><input type="checkbox" name="client_cert" checked> Client certificate (mutual TLS)</label>
+        <label class="check"><input type="checkbox" name="browser_cert" checked> Browser-compatible ECDSA certificate (browsers can't use ML-DSA certificates yet)</label>
+      </div>
+      <div class="note" id="famnote"></div>
+      <div class="btns"><button class="primary" type="submit" id="genbtn">Generate files</button></div>
+    </form>
+  </div>
+  <div class="card" id="genresult" style="display:none"></div>
+</section>
+
+<section id="files">
+  <div class="card">
+    <h2>Generated bundles</h2>
+    <p class="hint">Click a bundle to see its files. Click a file name to view it as text.</p>
+    <div id="bundles"></div>
+  </div>
+  <div class="card" id="filecard" style="display:none"><div id="filelist"></div><pre id="fileview" style="display:none"></pre></div>
+</section>
+
+<section id="srv">
+  <div class="card">
+    <h2>HTTPS web server (TLS 1.3 on OpenSSL 3.5)</h2>
+    <p class="hint">Serves the bundle's ML-DSA certificate (and its ECDSA certificate to browsers). It accepts only the key exchange groups you tick. <code>/api/secure</code> requires the bundle's token.</p>
+    <div class="grid">
+      <div><label>Bundle</label><select id="srvbundle"></select></div>
+      <div><label>Port</label><input type="number" id="srvport" value="8443"></div>
+      <div><label>Mutual TLS (client certificate)</label><select id="srvmtls"><option value="off">Off</option><option value="request">Request</option><option value="require">Require</option></select></div>
+    </div>
+    <label style="margin-top:14px">Key exchange groups the server accepts</label>
+    <div class="groups" id="srvgroups"></div>
+    <label class="check" style="margin-top:10px"><input type="checkbox" id="srvbrowser" checked> Also serve the ECDSA certificate to browsers</label>
+    <div class="btns">
+      <button class="primary" id="srvstart">Start server</button>
+      <button class="sec" id="srvstop">Stop</button>
+      <button class="sec" id="srvbrowse">Open in browser</button>
+    </div>
+    <div class="note" id="srvstate">Server is stopped.</div>
+  </div>
+  <div class="card"><h2>Server log</h2><p class="hint">Each connection shows the negotiated group and signature.</p><div id="srvlog"></div></div>
+</section>
+
+<section id="cli">
+  <div class="card">
+    <h2>Test client (OpenSSL 3.5 s_client)</h2>
+    <p class="hint">Sends a real HTTPS request to the lab server. Start a live trace in step 5 first to watch the handshake.</p>
+    <div class="grid">
+      <div><label>Bundle (trust + token + client certificate)</label><select id="clibundle"></select></div>
+      <div><label>Key exchange group to offer</label><select id="cligroup"></select></div>
+      <div><label>Signature algorithms the client offers</label><select id="clisig"><option value="pqc">PQC client (ML-DSA first)</option><option value="classical">Browser-like (no ML-DSA)</option></select></div>
+      <div><label>Path</label><select id="clipath"><option>/api/secure</option><option>/api/info</option><option>/</option></select></div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <label class="check"><input type="checkbox" id="clitoken" checked> Send the token (Authorization: Bearer)</label>
+      <label class="check"><input type="checkbox" id="clicert"> Present the client certificate (mutual TLS)</label>
+    </div>
+    <div class="btns"><button class="primary" id="clirun">Send request</button><button class="sec" id="cliall">Run every PQC group</button></div>
+  </div>
+  <div class="card" id="cliresult" style="display:none"></div>
+</section>
+
+<section id="cap">
+  <div class="card">
+    <h2>Live trace (Wireshark)</h2>
+    <p class="hint">Captures the lab's loopback traffic with Wireshark's tshark. The TLS key log file decrypts the handshake, so certificates and signatures are visible too. Each capture is also saved as a .pcapng file.</p>
+    <div class="btns">
+      <button class="primary" id="capstart">Start live trace</button>
+      <button class="sec" id="capstop">Stop</button>
+      <button class="sec" id="wslive">Open Wireshark (live)</button>
+      <button class="sec" id="wsfile" disabled>Open last capture in Wireshark</button>
+      <button class="sec" id="capclear">Clear</button>
+    </div>
+    <div class="note" id="capstate"></div>
+  </div>
+  <div class="card"><div class="trace" id="trace"><div class="sys">No packets yet.</div></div></div>
+</section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let META={}, BUNDLES=[], capSeq=0, lastFile=null;
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const kb=n=>n>=1024?(n/1024).toFixed(1)+" KB":n+" B";
+async function api(path,body){
+  const r=await fetch(path,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const ct=r.headers.get("content-type")||""; const d=ct.includes("json")?await r.json():await r.text();
+  if(!r.ok) throw new Error(d.error||d); return d;
+}
+const NOTES={
+ "ML-DSA":"ML-DSA (FIPS 204) signs everything: root CA, server and client certificates, and the token.",
+ "SLH-DSA":"SLH-DSA (FIPS 205) signs the offline root CA and the token. TLS 1.3 in OpenSSL 3.5 only supports ML-DSA handshake signatures, so the server and client keys are ML-DSA-65, issued by the SLH-DSA root.",
+ "ML-KEM":"ML-KEM (FIPS 203) is for key exchange and cannot sign. Certificates are signed with ML-DSA-65. The server gets an ML-KEM key pair and an ML-KEM certificate, and the token is protected by a secret encapsulated to that key. Pick an ML-KEM TLS group on the server."};
+
+$$("#tabs button").forEach(b=>b.onclick=()=>{ $$("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  $$("main section").forEach(s=>s.classList.toggle("on",s.id===b.dataset.t)); if(b.dataset.t==="files") loadBundles(); });
+
+function fillVariants(){ const f=$("#family").value; $("#variant").innerHTML=META.families[f].map(v=>`<option ${v==="ML-DSA-65"||v==="ML-KEM-768"?"selected":""}>${v}</option>`).join(""); $("#famnote").textContent=NOTES[f]; }
+
+async function init(){
+  META=await api("/api/meta");
+  $("#chips").innerHTML=`<span class="chip ok">${esc(META.openssl.split(" ").slice(0,2).join(" "))}</span>`+
+    `<span class="chip ${META.wireshark?"ok":"warn"}">${META.wireshark?"Wireshark found":"Wireshark not found"}</span>`+
+    `<span class="chip ${META.admin?"ok":"warn"}">${META.admin?"Administrator: capture ready":"Not administrator: capture off"}</span>`;
+  $("#family").innerHTML=Object.keys(META.families).map(f=>`<option>${f}</option>`).join(""); $("#family").onchange=fillVariants; fillVariants();
+  $("#srvgroups").innerHTML=META.groups.map(g=>`<label class="check"><input type="checkbox" value="${g}" ${["X25519MLKEM768","SecP256r1MLKEM768","SecP384r1MLKEM1024","MLKEM512","MLKEM768","MLKEM1024"].includes(g)?"checked":""}> ${g} ${META.pq_groups.includes(g)?'<span class="badge pq">PQC</span>':'<span class="badge cl">classical</span>'}</label>`).join("");
+  $("#cligroup").innerHTML=META.groups.map(g=>`<option>${g}</option>`).join("");
+  $("#capstate").textContent=META.admin?"Ready. Start the trace, then send requests from step 4 or your browser.":
+    "Packet capture needs administrator rights on this PC (Npcap is set to administrators only). Close this window and start the lab again with run.ps1, then approve the Windows prompt.";
+  if(!META.admin) $("#capstate").classList.add("err");
+  await loadBundles(); pollServer(); setInterval(pollServer,2000); setInterval(pollCapture,1000);
+  // Deep links: #srv, #cli, #cap, #files or #files:<bundle>
+  const [tab,arg]=decodeURIComponent(location.hash.slice(1)).split(":");
+  if(tab&&$(`#tabs button[data-t=${tab}]`)){ showTab(tab); if(tab==="files"&&arg) showBundle(arg); }
+}
+
+$("#genform").onsubmit=async e=>{ e.preventDefault(); const fd=new FormData(e.target), body={};
+  for(const [k,v] of fd.entries()) body[k]=v; $("#genbtn").disabled=true; $("#genbtn").textContent="Generating…";
+  const out=$("#genresult"); out.style.display="block";
+  try{ const m=await api("/api/generate",body); out.innerHTML=manifestHtml(m); await loadBundles(m.bundle); }
+  catch(err){ out.innerHTML=`<div class="note err">${esc(err.message)}</div>`; }
+  finally{ $("#genbtn").disabled=false; $("#genbtn").textContent="Generate files"; } };
+
+function manifestHtml(m){
+  const certs=Object.entries(m.certificates).map(([f,c])=>`<tr><td><a href="#" onclick="openFile('${m.bundle}','${f}');return false">${f}</a></td><td>${esc(c.public_key_algorithm)}</td><td>${esc(c.signature_algorithm)}</td><td class="num">${kb(c.size_bytes)}</td></tr>`).join("");
+  return `<h2>Created bundle “${esc(m.bundle)}” in ${m.generation_seconds}s</h2>
+  <div class="kv" style="margin:10px 0"><div>Root CA</div><div>${m.algorithms.root_ca}</div><div>Server / client keys</div><div>${m.algorithms.server_and_client}</div><div>Token</div><div>${m.algorithms.token}</div></div>
+  ${m.note?`<div class="note">${esc(m.note)}</div>`:""}
+  <table style="margin-top:12px"><tr><th>Certificate</th><th>Public key</th><th>Signed with</th><th class="num">Size</th></tr>${certs}</table>
+  <div class="btns"><button class="sec" onclick="showTab('files');showBundle('${m.bundle}')">See all files</button><button class="primary" onclick="useBundle('${m.bundle}')">Use in web server →</button></div>`;
+}
+function showTab(t){ $(`#tabs button[data-t=${t}]`).click(); }
+function useBundle(b){ $("#srvbundle").value=b; $("#clibundle").value=b; showTab("srv"); }
+
+async function loadBundles(select){
+  BUNDLES=await api("/api/bundles");
+  const opts=BUNDLES.map(b=>`<option value="${b.bundle}">${b.bundle} (${b.variant})</option>`).join("")||"<option value=''>Generate a bundle first</option>";
+  for(const id of ["#srvbundle","#clibundle"]){ const cur=$(id).value; $(id).innerHTML=opts; if(select) $(id).value=select; else if(cur) $(id).value=cur; }
+  $("#bundles").innerHTML=BUNDLES.length?`<table><tr><th>Bundle</th><th>Family</th><th>Algorithms (root / leaf / token)</th><th>Created</th></tr>`+
+    BUNDLES.map(b=>`<tr><td><a href="#" onclick="showBundle('${b.bundle}');return false">${esc(b.bundle)}</a></td><td>${b.family}</td><td>${b.algorithms.root_ca} / ${b.algorithms.server_and_client} / ${b.algorithms.token}</td><td>${b.created.replace("T"," ")}</td></tr>`).join("")+"</table>":
+    `<div class="note">No bundles yet. Use step 1.</div>`;
+}
+async function showBundle(b){
+  const files=await api(`/api/bundles/${b}/files`); $("#filecard").style.display="block"; $("#fileview").style.display="none";
+  $("#filelist").innerHTML=`<h2>${esc(b)}</h2><p class="hint">Download a file with ⬇. <a href="#" onclick="api('/api/openfolder',{bundle:'${b}'});return false">Open folder in Explorer</a></p>
+  <table><tr><th>File</th><th class="num">Size</th><th></th></tr>`+files.map(f=>`<tr><td><a href="#" onclick="openFile('${b}','${f.name}');return false">${f.name}</a>${f.name.endsWith(".key")?' <span class="badge cl">private</span>':""}</td><td class="num">${kb(f.bytes)}</td><td><a href="/download/${b}/${f.name}">⬇</a></td></tr>`).join("")+"</table>";
+}
+async function openFile(b,f){ showTab("files"); if($("#filecard").style.display!=="block"||!$("#filelist").textContent.includes(b)) await showBundle(b);
+  const t=await api(`/api/bundles/${b}/view/${f}`); $("#fileview").style.display="block"; $("#fileview").textContent=`── ${f} ──\n`+t; $("#fileview").scrollIntoView({behavior:"smooth"}); }
+
+$("#srvstart").onclick=async()=>{ const groups=$$("#srvgroups input:checked").map(i=>i.value);
+  try{ await api("/api/server/start",{bundle:$("#srvbundle").value,groups,port:$("#srvport").value,mtls:$("#srvmtls").value,browser:$("#srvbrowser").checked}); $("#clibundle").value=$("#srvbundle").value; pollServer(); }
+  catch(e){ $("#srvstate").className="note err"; $("#srvstate").textContent=e.message; } };
+$("#srvstop").onclick=async()=>{ await api("/api/server/stop",{}); pollServer(); };
+$("#srvbrowse").onclick=async()=>{ try{ const r=await api("/api/browser",{}); $("#srvstate").textContent=`Opened ${r.url}. Your browser will warn that the certificate isn't trusted (it's from the lab). Continue to see the PQC key exchange.`; }catch(e){ alert(e.message);} };
+
+function tlsBadges(t){ if(!t) return ""; return `${esc(t.group)} <span class="badge ${t.post_quantum_key_exchange?"pq":"cl"}">${t.post_quantum_key_exchange?"PQC":"classical"}</span> · ${esc(t.server_signature)} <span class="badge ${t.post_quantum_signature?"pq":"cl"}">${t.post_quantum_signature?"PQC":"classical"}</span>${t.client_certificate?` · client cert ${esc(t.client_certificate.subject)}`:""}`; }
+let srvSynced=false;
+async function pollServer(){
+  const s=await api("/api/server/status");
+  if(s.running&&!srvSynced){ // show the running server's settings in the form
+    srvSynced=true; const c=s.config; $("#srvbundle").value=c.bundle; $("#clibundle").value=c.bundle; $("#srvport").value=c.port;
+    $("#srvmtls").value=c.mtls; $("#srvbrowser").checked=c.browser_cert;
+    const on=c.group.split(":"); $$("#srvgroups input").forEach(i=>i.checked=on.includes(i.value)); }
+  $("#srvstate").className="note"+(s.running?"":"");
+  if(s.running) $("#srvstate").innerHTML=`<b>Running</b> at <a href="#" onclick="$('#srvbrowse').click();return false">${esc(s.config.url)}</a> — bundle ${esc(s.config.bundle)}, groups ${esc(s.config.group)}, mutual TLS ${s.config.mtls}`;
+  else if(!$("#srvstate").classList.contains("err")) $("#srvstate").textContent="Server is stopped.";
+  $("#srvlog").innerHTML=s.events.length?`<table><tr><th>Time</th><th>Event</th><th>TLS</th></tr>`+s.events.slice().reverse().map(e=>`<tr><td>${e.time}</td><td>${e.kind==="error"?'<span class="badge cl">error</span> ':""}${esc(e.msg)}</td><td>${tlsBadges(e.tls)}</td></tr>`).join("")+"</table>":`<div class="note">No connections yet.</div>`;
+}
+
+async function clientRun(group){
+  return api("/api/client/test",{bundle:$("#clibundle").value,group,sigalgs:$("#clisig").value,path:$("#clipath").value,token:$("#clitoken").checked,client_cert:$("#clicert").checked});
+}
+function clientHtml(r,group){
+  const pqg=META.pq_groups.includes(r.group), pqs=(r.peer_signature||"").startsWith("mldsa");
+  return `<tr><td>${esc(group)}</td><td>${r.ok?'<span class="badge pq">OK</span>':'<span class="badge cl">failed</span>'}</td><td>${esc(r.group||"-")} ${r.group?`<span class="badge ${pqg?"pq":"cl"}">${pqg?"PQC":"classical"}</span>`:""}</td><td>${esc(r.peer_signature||"-")} ${r.peer_signature?`<span class="badge ${pqs?"pq":"cl"}">${pqs?"PQC":"classical"}</span>`:""}</td><td>${esc(r.verification||"-")}</td><td>${esc(r.http_status||r.error||"-")}</td></tr>`;
+}
+const CLIHEAD=`<table><tr><th>Offered</th><th>Result</th><th>Negotiated group</th><th>Server signature</th><th>Certificate check</th><th>HTTP</th></tr>`;
+$("#clirun").onclick=async()=>{ const out=$("#cliresult"); out.style.display="block"; out.innerHTML="Sending…";
+  try{ const g=$("#cligroup").value, r=await clientRun(g);
+    out.innerHTML=`<h2>Result</h2>${CLIHEAD}${clientHtml(r,g)}</table><h2 style="margin-top:14px">Command</h2><pre>${esc(r.command)}</pre><h2>Response body</h2><pre>${esc(r.body||r.stderr||r.error||"")}</pre>`;
+  }catch(e){ out.innerHTML=`<div class="note err">${esc(e.message)}</div>`; } };
+$("#cliall").onclick=async()=>{ const out=$("#cliresult"); out.style.display="block"; let rows="";
+  for(const g of META.pq_groups.concat(["X25519"])){ out.innerHTML=`<h2>Testing ${g}…</h2>${CLIHEAD}${rows}</table>`; try{ rows+=clientHtml(await clientRun(g),g);}catch(e){ rows+=`<tr><td>${g}</td><td colspan=5>${esc(e.message)}</td></tr>`; } }
+  out.innerHTML=`<h2>Every group</h2><p class="hint">Groups the server wasn't started with fail; that's expected.</p>${CLIHEAD}${rows}</table>`; };
+
+$("#capstart").onclick=async()=>{ try{ await api("/api/capture/start",{port:$("#srvport").value}); $("#capstate").className="note"; }catch(e){ $("#capstate").className="note err"; $("#capstate").textContent=e.message; } };
+$("#capstop").onclick=()=>api("/api/capture/stop",{});
+$("#capclear").onclick=()=>{ $("#trace").innerHTML='<div class="sys">Cleared.</div>'; };
+$("#wslive").onclick=async()=>{ try{ await api("/api/wireshark",{port:$("#srvport").value}); }catch(e){ alert(e.message);} };
+$("#wsfile").onclick=async()=>{ if(lastFile) await api("/api/wireshark",{port:$("#srvport").value,file:lastFile}); };
+async function pollCapture(){
+  let d; try{ d=await api("/api/capture/events?since="+capSeq); }catch{ return; }
+  if(d.file){ lastFile=d.file; $("#wsfile").disabled=d.running; }
+  if(d.running) $("#capstate").innerHTML=`<b>Capturing</b> — saving to ${esc(d.file)}${d.error?` · <span style="color:var(--err)">${esc(d.error)}</span>`:""}`;
+  else if(d.error){ $("#capstate").className="note err"; $("#capstate").textContent=d.error; }
+  if(!d.events.length) return;
+  const tr=$("#trace"); if(tr.querySelector(".sys")&&tr.children.length===1) tr.innerHTML="";
+  for(const e of d.events){ capSeq=e.seq; const div=document.createElement("div");
+    if(e.system){ div.className="sys"; div.textContent=e.system; }
+    else{ div.className="row"; div.innerHTML=`<div>#${e.frame}<br><span class="d">${e.t}s</span></div><div>${e.direction}<br><span class="d">conn :${e.conn}</span></div><div><span class="msg">${esc(e.messages.join(" + ")||"Application data")}</span> ${e.post_quantum?'<span class="badge pq">PQC</span>':""}<div class="d">${e.details.map(esc).join("<br>")}</div></div>`; }
+    tr.appendChild(div); }
+  tr.scrollTop=tr.scrollHeight;
+}
+init().catch(e=>document.body.insertAdjacentHTML("afterbegin",`<div class="note err">${esc(e.message)}</div>`));
+</script>
+</body>
+</html>

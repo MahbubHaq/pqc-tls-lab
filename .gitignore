@@ -1,0 +1,20 @@
+# Generated lab data: private keys, tokens, TLS key log, packet captures - never commit
+output/
+*.key
+*.pcap
+*.pcapng
+sslkeylog*.txt
+
+# MOP (Method of Procedure) is private - kept on the local PC only, never published
+*MOP*
+*mop*
+docs/build_mop.js
+*.docx
+*.pdf
+
+# Python / Node / Office
+__pycache__/
+*.pyc
+node_modules/
+docs/~$*
+~$*
